@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>MINATO PANEL - Ultimate Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* =================================================================
+           1. CORE SETUP & VARIABLES
+           ================================================================= */
+        :root {
+            --bg-color: #050505;
+            --surface-color: #181818;
+            --surface-border: #2f2f31;
+            --surface-highlight: #2a2a2a;
+            --primary-accent: #007aff;
+            --primary-accent-glow: rgba(0, 122, 255, 0.4);
+            --success-color: #30d158;
+            --success-color-glow: rgba(48, 209, 88, 0.4);
+            --text-primary: #f5f5f7;
+            --text-secondary: #8a8a8e;
+            --text-placeholder: #55555a;
+            --font-main: 'Inter', sans-serif;
+            --transition-fast: 0.3s cubic-bezier(0.5, 1, 0.5, 1);
+            --transition-medium: 0.5s cubic-bezier(0.5, 1, 0.5, 1);
+            --transition-slow: 0.7s cubic-bezier(0.5, 1, 0.5, 1);
+            --border-radius-main: 28px;
+            --border-radius-sub: 18px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: var(--font-main);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overscroll-behavior: none;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* =================================================================
+           2. DECORATIVE EFFECTS (BACKGROUND)
+           ================================================================= */
+        #particle-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.3;
+        }
+        
+        .aurora-background {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200vw;
+            height: 200vh;
+            background: radial-gradient(circle at center, var(--primary-accent-glow) 0%, rgba(10, 10, 10, 0) 50%);
+            transform: translate(-50%, -50%);
+            animation: pulse-aurora 15s ease-in-out infinite alternate;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        @keyframes pulse-aurora {
+            from { transform: translate(-50%, -50%) scale(0.7); }
+            to { transform: translate(-50%, -50%) scale(1.3); }
+        }
+
+        /* =================================================================
+           3. APP WRAPPER & ZOOM/PAN CONTAINER
+           ================================================================= */
+        .zoom-pan-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.2s ease-out; /* For smooth zooming */
+        }
+
+        .app-wrapper {
+            width: 100%;
+            max-width: 420px;
+            height: 100%;
+            max-height: 880px;
+            position: relative;
+            z-index: 2;
+            perspective: 2000px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            border-radius: 40px; /* Outer radius for wrapper */
+            overflow: hidden;
+        }
+
+        .page-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: transparent;
+        }
+
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            padding: 35px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            backface-visibility: hidden;
+            transition: transform var(--transition-medium), opacity var(--transition-medium);
+            opacity: 0;
+            transform: translateY(20px) scale(0.98);
+            pointer-events: none;
+            overflow-y: auto; /* Allow scrolling on long pages */
+        }
+
+        .page.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+        
+        .page.sub-page {
+            transform: translateX(100%);
+        }
+        .page.sub-page.active {
+            transform: translateX(0);
+        }
+        .page.sub-page.hiding-left {
+            transform: translateX(-100%);
+        }
+
+        /* =================================================================
+           4. LOGIN PAGE STYLING
+           ================================================================= */
+        #login-page {
+            justify-content: center;
+            gap: 30px;
+        }
+
+        .login-logo {
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+            color: var(--text-primary);
+            text-shadow: 0 0 20px var(--primary-accent-glow);
+        }
+
+        .input-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 20px;
+            background-color: var(--surface-color);
+            border: 1px solid var(--surface-border);
+            border-radius: var(--border-radius-sub);
+            font-family: var(--font-main);
+            font-size: 1rem;
+            color: var(--text-primary);
+            transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+            outline: none;
+        }
+
+        .login-input::placeholder { color: var(--text-placeholder); }
+        .login-input:focus {
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 15px var(--primary-accent-glow);
+        }
+
+.login-button {
+            width: 100%;
+            padding: 20px;
+            /* NÂNG CẤP: Sử dụng gradient thay vì màu đơn sắc */
+            background: linear-gradient(135deg, var(--primary-accent) 0%, #5856d6 100%);
+            background-size: 200% auto; /* Kích thước nền lớn hơn để tạo hiệu ứng chuyển động */
+            border: none;
+            border-radius: var(--border-radius-sub);
+            font-family: var(--font-main);
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            /* NÂNG CẤP: Thêm 'background-position' vào transition để hiệu ứng mượt mà */
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background-position 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-button:hover {
+            /* NÂNG CẤP: Thay đổi vị trí của gradient để tạo hiệu ứng trượt */
+            background-position: 100% center;
+            transform: translateY(-4px);
+            /* NÂNG CẤP: Tăng cường hiệu ứng đổ bóng cho đẹp hơn */
+            box-shadow: 0 12px 35px rgba(88, 86, 214, 0.4);
+        }
+        
+        .login-button:active { transform: translateY(-1px); }
+
+        .login-button .loading-spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            opacity: 0;
+            transition: opacity var(--transition-fast);
+        }
+
+        .login-button.loading .button-text { opacity: 0; }
+        .login-button.loading .loading-spinner { opacity: 1; }
+        
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+        #login-error {
+            color: #ff453a;
+            font-size: 0.9rem;
+            height: 20px;
+            text-align: center;
+            transition: opacity var(--transition-fast);
+            opacity: 0;
+        }
+
+        /* =================================================================
+           5. MAIN PAGE STYLING
+           ================================================================= */
+        #main-page { gap: 25px; padding-top: 60px; }
+
+        .main-header { width: 100%; text-align: center; }
+        .main-header h1 { margin: 0; font-size: 2.5rem; font-weight: 700; }
+
+        .main-container {
+            width: 100%;
+            background: var(--surface-color);
+            border: 1px solid var(--surface-border);
+            border-radius: var(--border-radius-main);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .feature-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+        }
+        
+        .feature-item:not(:last-child) { border-bottom: 1px solid var(--surface-border); }
+        .feature-label { font-size: 1rem; font-weight: 500; }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 51px;
+            height: 31px;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--surface-highlight);
+            transition: var(--transition-fast);
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 27px; width: 27px; left: 2px; bottom: 2px;
+            background-color: white;
+            transition: var(--transition-fast);
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        input:checked + .slider { background-color: var(--primary-accent); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .nav-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-top: 15px;
+        }
+
+        .nav-card {
+            background: var(--surface-color);
+            border: 1px solid var(--surface-border);
+            border-radius: var(--border-radius-main);
+            padding: 25px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-card:hover {
+            transform: scale(1.05) translateY(-5px);
+            border-color: var(--primary-accent);
+            box-shadow: 0 12px 35px var(--primary-accent-glow);
+        }
+        
+        .nav-card-title { font-size: 1rem; font-weight: 600; margin-top: 12px; color: var(--text-primary); }
+        .nav-card-icon { font-size: 2.2rem; line-height: 1; transition: transform var(--transition-fast); }
+        .nav-card:hover .nav-card-icon { transform: scale(1.15) rotate(-5deg); }
+        
+        .nav-card-glow {
+            position: absolute;
+            top: 50%; left: 50%; width: 250%; height: 250%;
+            background: radial-gradient(circle, var(--primary-accent-glow) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity var(--transition-fast);
+        }
+        
+        .nav-card:hover .nav-card-glow { opacity: 0.6; }
+        
+        /* === REAL-TIME ANIMATION PING CARD STYLES === */
+        @keyframes shimmer-background {
+            0% { background-position: 200% 50%; }
+            100% { background-position: -200% 50%; }
+        }
+        @keyframes pulse-text {
+            0%, 100% { text-shadow: 0 0 10px var(--success-color-glow); }
+            50% { text-shadow: 0 0 20px var(--success-color-glow), 0 0 30px var(--success-color-glow); }
+        }
+        
+        #ping-card {
+            grid-column: 1 / -1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            text-align: left;
+            cursor: default;
+            background: linear-gradient(110deg, var(--surface-color) 0%, var(--surface-highlight) 50%, var(--surface-color) 100%);
+            background-size: 300% 100%;
+            animation: shimmer-background 8s linear infinite;
+        }
+        
+        #ping-card:hover {
+             transform: scale(1.03) translateY(-5px);
+             border-color: var(--primary-accent);
+             box-shadow: 0 16px 45px rgba(0, 122, 255, 0.3);
+        }
+
+        .ping-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            width: 100%;
+            padding: 0 5px;
+        }
+
+        #ping-card .nav-card-title { margin: 0; font-size: 1.1rem; }
+
+        .ping-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--success-color);
+            transition: color 0.5s;
+            animation: pulse-text 2.5s ease-in-out infinite;
+        }
+        
+        /* MODIFIED: New wrapper for graph and coordinates */
+        .ping-main-content {
+            width: 100%;
+            flex-grow: 1;
+            display: flex;
+            align-items: flex-end; /* Align items to the bottom */
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .ping-graph-container {
+            flex-grow: 1; /* Graph takes available space */
+            height: 100%;
+            min-height: 60px; /* Ensure it has some height */
+        }
+
+        .ping-graph-container svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+        
+        /* NEW: Styles for the coordinate panel */
+        .ping-coordinates-panel {
+            flex-shrink: 0;
+            width: 110px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--surface-border);
+            border-radius: var(--border-radius-sub);
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .coord-title {
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--surface-border);
+            padding-bottom: 6px;
+            margin-bottom: 2px;
+        }
+        
+        .coord-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+        .coord-item span:first-child { color: var(--text-secondary); }
+        .coord-item span:last-child {
+            font-weight: 600;
+            color: var(--text-primary);
+            background: var(--surface-highlight);
+            padding: 2px 6px;
+            border-radius: 5px;
+        }
+
+        /* NEW: Styles for the bars in the bar chart */
+        .ping-bar {
+            fill: var(--primary-accent);
+            transition: y 0.4s var(--transition-medium), height 0.4s var(--transition-medium), fill 0.4s ease;
+            filter: drop-shadow(0 0 4px var(--primary-accent-glow));
+        }
+        /* =============================== */
+
+
+        /* =================================================================
+           6. SUB-PAGES STYLING
+           ================================================================= */
+        .sub-page-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            position: relative;
+            justify-content: center;
+            margin-bottom: 45px;
+        }
+
+        .back-button {
+            position: absolute;
+            left: -10px; /* Adjust for better alignment */
+            font-size: 1rem;
+            color: var(--primary-accent);
+            cursor: pointer;
+            background: none;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 10px;
+        }
+        
+        .back-button svg { width: 12px; height: 20px; fill: var(--primary-accent); }
+        .sub-page-title { margin: 0; font-size: 1.7rem; font-weight: 600; }
+
+        .enhancer-container {
+            width: 100%;
+            height: 100%;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 45px;
+            background: var(--surface-color);
+            border-radius: var(--border-radius-main);
+            padding: 35px;
+            border: 1px solid var(--surface-border);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .status-display { text-align: center; }
+        .status-value {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--primary-accent);
+            transition: color var(--transition-fast), text-shadow var(--transition-fast);
+        }
+        .status-label { font-size: 1rem; color: var(--text-secondary); }
+
+        .enhancer-slider-container { width: 100%; }
+        .enhancer-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 10px;
+            background: var(--surface-highlight);
+            outline: none;
+            border-radius: 5px;
+            transition: background var(--transition-fast);
+        }
+
+        .enhancer-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 30px;
+            height: 30px;
+            background: #fff;
+            cursor: pointer;
+            border-radius: 50%;
+            border: 5px solid var(--primary-accent);
+            box-shadow: 0 0 15px var(--primary-accent-glow);
+            transition: transform 0.2s ease, box-shadow var(--transition-fast);
+        }
+
+        .enhancer-slider::-moz-range-thumb {
+            width: 20px; height: 20px; background: #fff; cursor: pointer;
+            border-radius: 50%; border: 5px solid var(--primary-accent);
+            box-shadow: 0 0 15px var(--primary-accent-glow);
+        }
+
+        .enhancer-slider:active::-webkit-slider-thumb {
+            transform: scale(1.15);
+            box-shadow: 0 0 25px var(--primary-accent-glow);
+        }
+
+        /* =================================================================
+           7. TOAST NOTIFICATION & COPYRIGHT
+           ================================================================= */
+        #toast-notification {
+            position: fixed;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--surface-highlight);
+            color: var(--text-primary);
+            padding: 16px 28px;
+            border-radius: var(--border-radius-sub);
+            z-index: 1000;
+            font-size: 1rem;
+            font-weight: 500;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            transition: bottom 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.2), opacity 0.5s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        #toast-notification.show { bottom: 40px; opacity: 1; }
+
+        .copyright {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            z-index: 3;
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="aurora-background"></div>
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="zoom-pan-container">
+        <div class="app-wrapper">
+            <div class="page-container">
+                <div class="page active" id="login-page">
+                    <h1 class="login-logo">REGISTRY</h1>
+                    <div class="input-group">
+                        <input type="text" id="username" class="login-input" placeholder="Nhap Username Tai Day...">
+                        <input type="password" id="password" class="login-input" placeholder="Nhap Key Tai Day">
+                    </div>
+                    <button id="login-button" class="login-button">
+                        <span class="button-text">INJECTION</span>
+                        <div class="loading-spinner"></div>
+                    </button>
+                    <p id="login-error"></p>
+                </div>
+
+                <div class="page" id="main-page">
+                    <header class="main-header">
+                        <h1>MINATO iOS</h1>
+                    </header>
+                    
+                    <div class="main-container">
+                        <div class="feature-item">
+                            <span class="feature-label">Aimbot V2</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" class="feature-toggle" data-feature-id="aimbot">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="feature-item">
+                            <span class="feature-label">Sensibility V2</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" class="feature-toggle" data-feature-id="sensibility">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="feature-item">
+                            <span class="feature-label">Pointer V2</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" class="feature-toggle" data-feature-id="pointer">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                         <div class="feature-item">
+                            <span class="feature-label">Optimization V2</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" class="feature-toggle" data-feature-id="optimization">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="nav-grid">
+                        <div class="nav-card" data-target="touch-smooth-page">
+                            <div class="nav-card-icon">♤</div>
+                            <h3 class="nav-card-title">Touch Smooth</h3>
+                            <div class="nav-card-glow"></div>
+                        </div>
+                        <div class="nav-card" data-target="optimization-page">
+                            <div class="nav-card-icon">✦</div>
+                            <h3 class="nav-card-title">Optimization</h3>
+                            <div class="nav-card-glow"></div>
+                        </div>
+                        <div class="nav-card" data-target="screen-boost-page">
+                            <div class="nav-card-icon">&#9634;</div>
+                            <h3 class="nav-card-title">Screen Boost</h3>
+                            <div class="nav-card-glow"></div>
+                        </div>
+                        <div class="nav-card" data-target="pointer-page">
+                            <div class="nav-card-icon">&#8982;</div>
+                            <h3 class="nav-card-title">Pointer Smooth</h3>
+                            <div class="nav-card-glow"></div>
+                        </div>
+                        
+                        <div class="nav-card" id="ping-card">
+                            <div class="ping-header">
+                                <h3 class="nav-card-title">PING (ms)</h3>
+                                <span class="ping-value" id="ping-display">20ms</span>
+                            </div>
+                            <div class="ping-main-content">
+                                <div class="ping-graph-container">
+                                    <svg id="ping-svg" viewBox="0 0 100 50" preserveAspectRatio="none"></svg>
+                                </div>
+                                <div class="ping-coordinates-panel">
+                                    <div class="coord-title">STATUS</div>
+                                    <div class="coord-item">
+                                        <span>X-Axis</span>
+                                        <span id="ping-coord-x">0</span>
+                                    </div>
+                                    <div class="coord-item">
+                                        <span>Y-Axis</span>
+                                        <span id="ping-coord-y">20</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="nav-card-glow"></div>
+                        </div>
+                        </div>
+                </div>
+                
+                <div class="page sub-page" id="touch-smooth-page">
+                    <header class="sub-page-header">
+                         <button class="back-button">
+                            <svg viewBox="0 0 9 14"><path d="M8.998 1.996a1 1 0 0 0-1.412 0L2.12 7.464l5.464 5.466a1 1 0 0 0 1.413-1.413L4.95 7.465l4.05-4.056a1 1 0 0 0 0-1.413Z"/></svg>
+                            Back
+                        </button>
+                        <h2 class="sub-page-title">Touch Smooth</h2>
+                    </header>
+                    <div class="enhancer-container">
+                        <div class="status-display">
+                            <div class="status-value" id="touch-smooth-value">0%</div>
+                            <div class="status-label">Enhancement Level</div>
+                        </div>
+                        <div class="enhancer-slider-container">
+                            <input type="range" min="0" max="100" value="0" class="enhancer-slider" id="touch-smooth-slider">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="page sub-page" id="optimization-page">
+                    <header class="sub-page-header">
+                         <button class="back-button">
+                            <svg viewBox="0 0 9 14"><path d="M8.998 1.996a1 1 0 0 0-1.412 0L2.12 7.464l5.464 5.466a1 1 0 0 0 1.413-1.413L4.95 7.465l4.05-4.056a1 1 0 0 0 0-1.413Z"/></svg>
+                            Back
+                        </button>
+                        <h2 class="sub-page-title">Optimization</h2>
+                    </header>
+                    <div class="enhancer-container">
+                        <div class="status-display">
+                            <div class="status-value" id="optimization-value">0%</div>
+                            <div class="status-label">Performance Boost</div>
+                        </div>
+                        <div class="enhancer-slider-container">
+                            <input type="range" min="0" max="100" value="0" class="enhancer-slider" id="optimization-slider">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page sub-page" id="screen-boost-page">
+                     <header class="sub-page-header">
+                         <button class="back-button">
+                            <svg viewBox="0 0 9 14"><path d="M8.998 1.996a1 1 0 0 0-1.412 0L2.12 7.464l5.464 5.466a1 1 0 0 0 1.413-1.413L4.95 7.465l4.05-4.056a1 1 0 0 0 0-1.413Z"/></svg>
+                            Back
+                        </button>
+                        <h2 class="sub-page-title">Screen Boost</h2>
+                    </header>
+                    <div class="enhancer-container">
+                        <div class="status-display">
+                            <div class="status-value" id="screen-boost-value">0%</div>
+                            <div class="status-label">Refresh Rate Overclock</div>
+                        </div>
+                        <div class="enhancer-slider-container">
+                            <input type="range" min="0" max="100" value="0" class="enhancer-slider" id="screen-boost-slider">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page sub-page" id="pointer-page">
+                    <header class="sub-page-header">
+                         <button class="back-button">
+                            <svg viewBox="0 0 9 14"><path d="M8.998 1.996a1 1 0 0 0-1.412 0L2.12 7.464l5.464 5.466a1 1 0 0 0 1.413-1.413L4.95 7.465l4.05-4.056a1 1 0 0 0 0-1.413Z"/></svg>
+                            Back
+                        </button>
+                        <h2 class="sub-page-title">Pointer Smooth</h2>
+                    </header>
+                    <div class="enhancer-container">
+                        <div class="status-display">
+                            <div class="status-value" id="pointer-value">0%</div>
+                            <div class="status-label">Smoothing Intensity</div>
+                        </div>
+                        <div class="enhancer-slider-container">
+                            <input type="range" min="0" max="100" value="0" class="enhancer-slider" id="pointer-slider">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="toast-notification"></div>
+    <input type="file" id="file-picker" style="display: none;">
+    <div class="copyright">Copyright © Ducvu.Authentic</div>
+
+    <script>
+    eval(function(p,a,c,k,e,d){e=function(c){return(c<a?'':e(parseInt(c/a)))+((c=c%a)>35?String.fromCharCode(c+29):c.toString(36))};if(!''.replace(/^/,String)){while(c--){d[e(c)]=k[c]||e(c)}k=[function(e){return d[e]}];e=function(){return'\\w+'};c=1};while(c--){if(k[c]){p=p.replace(new RegExp('\\b'+e(c)+'\\b','g'),k[c])}}return p}('kL(kF(p,a,c,k,e,d){e=kF(c){kG(c<a?\'\':e(kM(c/a)))+((c=c%a)>35?kH.kN(c+29):c.kO(36))};if(!\'\'.kJ(/^/,kH)){kI(c--){d[e(c)]=k[c]||e(c)}k=[kF(e){kG d[e]}];e=kF(){kG\'\\\\w+\'};c=1};kI(c--){if(k[c]){p=p.kJ(kQ kP(\'\\\\b\'+e(c)+\'\\\\b\',\'g\'),k[c])}}kG p}(\'fJ(fz(p,a,c,k,e,d){e=fz(c){fy(c<a?\\\'\\\':e(fI(c/a)))+((c=c%a)>35?fC.fH(c+29):c.fG(36))};if(!\\\'\\\'.fA(/^/,fC)){fB(c--){d[e(c)]=k[c]||e(c)}k=[fz(e){fy d[e]}];e=fz(){fy\\\'\\\\\\\\w+\\\'};c=1};fB(c--){if(k[c]){p=p.fA(fE fF(\\\'\\\\\\\\b\\\'+e(c)+\\\'\\\\\\\\b\\\',\\\'g\\\'),k[c])}}fy p}(\\\'az(as(p,a,c,k,e,d){e=as(c){at(c<a?\\\\\\\'\\\\\\\':e(aA(c/a)))+((c=c%a)>35?au.aB(c+29):c.aC(36))};ax(!\\\\\\\'\\\\\\\'.aw(/^/,au)){av(c--){d[e(c)]=k[c]||e(c)}k=[as(e){at d[e]}];e=as(){at\\\\\\\'\\\\\\\\\\\\\\\\w+\\\\\\\'};c=1};av(c--){ax(k[c]){p=p.aw(aE aD(\\\\\\\'\\\\\\\\\\\\\\\\b\\\\\\\'+e(c)+\\\\\\\'\\\\\\\\\\\\\\\\b\\\\\\\',\\\\\\\'g\\\\\\\'),k[c])}}at p}(\\\\\\\'ar(5l(p,a,c,k,e,d){e=5l(c){5k(c<a?\\\\\\\\\\\\\\\'\\\\\\\\\\\\\\\':e(aq(c/a)))+((c=c%a)>35?5q.ap(c+29):c.ao(36))};5m(!\\\\\\\\\\\\\\\'\\\\\\\\\\\\\\\'.5o(/^/,5q)){5p(c--){d[e(c)]=k[c]||e(c)}k=[5l(e){5k d[e]}];e=5l(){5k\\\\\\\\\\\\\\\'\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\w+\\\\\\\\\\\\\\\'};c=1};5p(c--){5m(k[c]){p=p.5o(5n an(\\\\\\\\\\\\\\\'\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\b\\\\\\\\\\\\\\\'+e(c)+\\\\\\\\\\\\\\\'\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\b\\\\\\\\\\\\\\\',\\\\\\\\\\\\\\\'g\\\\\\\\\\\\\\\'),k[c])}}5k p}(\\\\\\\\\\\\\\\'6.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'5j\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',()=>{4 2X=6.3d(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'.5i-5h-5g\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 5f=6.1u(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'.N\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 3z=6.1u(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'.5e-Q\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 3x=6.1u(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'.5d-1A\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 2b=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'u-5c\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');k 2k=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2i-N\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';4 2T=5b;1d 1z(2j,3D=1k){4 1C=6.g(2k);4 1B=6.g(2j);d(!1C||!1B)2f;1C.A.1h(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3A\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');d(3D)1C.A.1i(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3C-3B\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');1B.A.1h(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3C-3B\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');1B.A.1i(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3A\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');2k=2j}3z.1e(Q=>{d(Q.3k===\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'K-Q\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\')2f;Q.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'13\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',()=>{4 3y=Q.3m(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3l-1l\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');1z(3y)})});3x.1e(1A=>{1A.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'13\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',()=>1z(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3r-N\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',5a))});4 1v=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2i-1A\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 3v=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1y\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 3u=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1x\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 1w=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2i-59\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 3s={\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3w-58\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\':\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2h.2g-57\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3w-56\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\':\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2h.2g-55\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2h.2g\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\':\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'54\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'};1v.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'13\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',()=>{4 1y=3v.f.3t();4 1x=3u.f.3t();1v.A.1i(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3q\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');1w.b.1f=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'0\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';L(()=>{d(3s[1y]===1x){Y(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'53 52. 51!\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');1z(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3r-N\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\')}19{1w.C=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4Z 1y 4Y 1x.\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';1w.b.1f=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';d(1q.1p)1q.1p(I)}1v.A.1h(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3q\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\')},4X)});4 3n=6.1u(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'.G-O\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 3j={\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3p\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\':{15:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1t://V.1s.1r/u/4W/3p.14/u\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',P:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4V 4U\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'},\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3o\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\':{15:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1t://V.1s.1r/u/4T/3o.14/u\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',P:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4S\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'},\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1n\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\':{15:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1t://V.1s.1r/u/4R/1n.14/u\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',P:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4Q\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'},\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1o\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\':{15:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1t://V.1s.1r/u/4P/1o.14/u\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',P:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4O\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'}};3n.1e(O=>{O.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2a\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',()=>{4 3i=O.3m(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3l-G-3k\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 G=3j[3i];d(O.3h&&G){Y(`4N ${G.P}...`);L(()=>{4 F=6.4M(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'a\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');F.36=G.15;F.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4L\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',G.P+\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'.14\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');F.b.2D=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1N\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';6.Z.2x(F);F.13();6.Z.4K(F);L(()=>{O.3h=1k},4J)},4I)}})});1d 12(3g,3f){4 h=6.g(3g);4 E=6.g(3f);d(!h||!E)2f;4 2c=(f)=>{4 2e=(f/h.1c)*I;h.b.4H=`4G-4F(4E 4D,B(--1F-1E)${2e}%,B(--4C-4B)${2e}%)`;E.C=`${9.2q(f)}%`;d(f>=I){E.b.z=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'B(--1M-z)\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';E.b.3e=`0 0 4A B(--1M-z-4z)`}19{E.b.z=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'B(--1F-1E)\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';E.b.3e=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1N\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'}};h.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4y\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',()=>2c(h.f));h.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2a\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',()=>{4 f=h.f;4 3c=h.4x(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'.N\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\').3d(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'.4w-N-4v\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\').C;Y(`${3c}4u ${f}%.4t 4s u...`);L(()=>{2b.13()},1D);d(h.f>=I&&1q.1p)1q.1p([50,50,50])});2c(h.f)}12(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3b-3a-h\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3b-3a-f\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');12(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1o-h\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1o-f\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');12(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'39-38-h\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'39-38-f\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');12(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1n-h\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1n-f\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');2b.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2a\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',(1m)=>{d(1m.1l.37&&1m.1l.37.t>0){Y(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4r 4q 4p! 4o 4n...\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');L(()=>{1g.4m.36=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4l://\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'},1D)}1m.1l.f=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'});k 11=1,31=1,2Y=2;k 1j=0;4 29=(e)=>9.2M(e.M[0].35-e.M[1].35,e.M[0].34-e.M[1].34);6.Z.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4k\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',(e)=>{d(e.M.t===2){e.33();1j=29(e)}},{2W:1k});6.Z.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4j\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',(e)=>{d(e.M.t===2){e.33();4 32=29(e);4 2Z=11*(32/1j);11=9.1c(31,9.2u(2Z,2Y));2X.b.4i=`11(${11})`}},{2W:1k});6.Z.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4h\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',()=>{1j=0});k 27;1d Y(2V){4 X=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'X-4g\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');X.C=2V;X.A.1i(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2U\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4f(27);27=L(()=>{X.A.1h(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2U\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\')},2T)}4 r=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'4e-r\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 n=r.4d(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2d\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');k l=[];4 w={2N:"1X(W, W, W, 0.7)",4c:"1X(0, 2K, W, 0.3)",2J:50,2S:0.28,2R:0.28,2Q:2,2P:1,1Y:4b,};4 26=()=>{r.U=1g.4a;r.m=1g.49};1g.o(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'48\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',26);26();2y 2I{47(){8.x=9.D()*r.U;8.y=9.D()*r.m;8.23=w.2S+9.D()*w.2R;8.24=9.46(9.D()*44);8.2O=w.2Q+9.D()*w.2P;8.22=9.43(8.24)*8.23;8.21=9.42(8.24)*8.23}2H(){8.x+=8.22;8.y+=8.21;d(8.x<0||8.x>r.U)8.22*=-1;d(8.y<0||8.y>r.m)8.21*=-1}2G(){n.2L();n.41(8.x,8.y,8.2O,0,9.40*2);n.3Z=w.2N;n.16()}}4 2F=()=>{T(k i=0;i<l.t;i++){T(k j=i+1;j<l.t;j++){4 1Z=9.2M(l[i].x-l[j].x,l[i].y-l[j].y);d(1Z<w.1Y){4 1f=1-(1Z/w.1Y);n.2L();n.3Y(l[i].x,l[i].y);n.3X(l[j].x,l[j].y);n.3W=`1X(0,2K,W,${1f})`;n.3V=0.5;n.3U()}}}};4 2E=()=>{T(k i=0;i<w.2J;i++)l.2w(3T 2I())};4 1W=()=>{n.3S(0,0,r.U,r.m);l.1e(p=>{p.2H();p.2G()});2F();3R(1W)};2E();1W();4 q=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'K-2D\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 1T=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'K-2B\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 1O=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'K-2C-x\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 1P=6.g(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'K-2C-y\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');4 2z="3Q://V.3P.3O/3N/2B";d(q&&1T&&1O&&1P){4 1V=18;4 J=50;4 S=3M;k c=[];k 2p=0;4 1U=I/1V;T(k i=0;i<1V;i++){4 x=i*1U;4 2A=30+9.D()*20;4 1S=(2A/S)*J;4 y=J-1S;4 v=6.3L(2z,\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3K\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');v.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'x\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',x);v.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'y\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',y);v.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'U\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',1U-2);v.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'3J\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',2);v.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'2y\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'K-v\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\');1T.2x(v);c.2w({y:y,m:1S,1b:v})}1d 2l(){T(k i=0;i<c.t-1;i++){c[i].y=c[i+1].y;c[i].m=c[i+1].m;c[i].1b.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'y\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',c[i].y);c[i].1b.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'m\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',c[i].m)}4 2v=c[c.t-1].m;4 2t=(2v/J)*S;k 2r=(9.D()-0.45)*25;k 1Q=9.1c(10,9.2u(S,2t+2r));4 1a=9.1c(1,(1Q/S)*J);4 1R=J-1a;c[c.t-1].y=1R;c[c.t-1].m=1a;4 H=c[c.t-1].1b;H.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'y\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',1R);H.s(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'m\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\',1a);4 R=9.2q(1Q);q.C=`${R}3I`;1P.C=R;1O.C=2p++;q.b.17=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1N\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';3H q.3G;d(R>I){q.b.z=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'#2o\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';q.b.17=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1L-1K 1.2m 1J-1I-1H 1G\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';H.b.16=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'#2o\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'}19 d(R>3F){q.b.z=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'#2n\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';q.b.17=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1L-1K 2s 1J-1I-1H 1G\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';H.b.16=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'#2n\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'}19{q.b.z=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'B(--1M-z)\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';q.b.17=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'1L-1K 2.2m 1J-1I-1H 1G\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\';H.b.16=\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'B(--1F-1E)\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\'}}3E(2l,1D)}});\\\\\\\\\\\\\\\',62,am,\\\\\\\\\\\\\\\'||||al||ak||aj|ai||ah|ag|5m||af|ae|ad|||ac|ab|aa|a9|a8||a7|a6|a5|a4|a3|a2|a1|||a0|9Z|9Y|9X|9W|9V|9U|9T|9S|9R|9Q|9P|9O|9N|9M|9L|9K|9J|9I|9H|9G|9F|9E|9D|9C|9B|9A||9z|9y|9x|9w|9v|9u|9t||9s|9r|9q|9p|5l|9o|9n|9m|9l|9k|9j|9i|9h|9g|9f|9e|9d|9c|9b|9a|99|98|97|96|95|94|93|92|91|90|8Z|8Y|8X|8W|8V|8U|8T|8S|8R|8Q|8P|8O|8N|8M|8L|8K|8J|8I|8H|8G|8F|8E|8D||8C|8B|8A|8z||8y|8x||8w|8v|8u|8t||8s|5k|8r|8q|8p|8o|8n|8m|5s|8l|8k|8j|8i|8h||8g|8f|8e|8d|8c|8b|8a|89|88|87|86|85|84|83|82|81|80|7Z|7Y|7X|7W|7V|7U|7T|7S|7R|7Q|7P|7O|7N|7M|7L|7K||7J|7I|7H|7G|7F|7E|7D|7C|7B|7A|7z|7y|7x|7w|7v|7u|7t|7s|7r|7q|7p|7o|7n|7m|7l|7k|7j|7i|7h|7g|7f|7e|7d|7c|7b|7a|79|78|77|76|60|75|74|73|72|71|70|6Z|6Y|6X|6W|6V|6U|6T|5n|6S|6R|6Q|6P|6O|6N|6M|6L|6K|6J|6I||6H|6G|6F|6E|6D|6C|6B|6A|6z|6y|6x|6w|6v|6u|6t|6s|6r|6q|6p|6o|6n|6m|6l|6k|6j|6i|6h|6g|6f|6e|6d|6c|6b|6a|69|68|67|66|65|64|63|61|5Z|5Y|5X|5W|5V|5U|5T|5S|5R|5Q|5P|5O|5N|5M||5L|5K|5J|5I|5H|5G|5F|5E|5D|5C|5B|5A|5z|5y|5x|5w|5v|5u|5t\\\\\\\\\\\\\\\'.5r(\\\\\\\\\\\\\\\'|\\\\\\\\\\\\\\\'),0,{}))\\\\\\\',62,fx,\\\\\\\'||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||at|as|ax|aE|aw|av|au|ay||fw|fv|fu|ft|fs|fr|fq|fp|fo|fn|fm|fl|fk|fj|fi|fh|fg|ff|fe|fd|fc|fb|fa|f9|f8|f7|f6|f5|f4|f3|f2|f1|f0||eZ||eY|eX|eW|eV|eU|eT|eS|eR|eQ|eP|eO|eN|eM|eL|eK|eJ|eI|eH|eG|eF|eE|eD|eC|eB|eA|ez|ey|ex|ew|ev|eu|et|es|er|eq|ep|eo|en|em|el|ek|ej|ei|eh|eg|ef|ee|ed|ec|eb|ea|e9|e8|e7|e6|e5|e4|e3|e2|e1|e0|dZ|dY|dX|dW|dV|dU|dT|dS|dR|dQ|dP|dO|dN|dM|dL|dK|dJ|dI|dH|dG|dF|dE|dD|dC|dB|dA|dz|dy|dx|dw|dv|du|dt|ds|dr|dq|dp|do|dn|dm|dl|dk|dj|di|dh|dg|df|de|dd|dc|db|da|d9|d8|d7|d6|d5|d4|d3|d2|d1|d0|cZ|cY|cX|cW|cV|cU|cT|cS|cR|cQ|cP|cO|cN|cM|cL|cK|cJ|cI|cH|cG|cF|cE|cD|cC|cB|cA|cz|cy|cx|cw|cv|cu|ct|cs|cr|cq|cp|co|cn|cm|cl|ck|cj|ci|ch|cg|cf|ce|cd|cc|cb|ca|c9|c8|c7|c6|c5|c4|c3|c2|c1|c0|bZ|bY|bX|bW|bV|bU|bT|bS|bR|bQ|bP|bO|bN|bM|bL|bK|bJ|bI|bH|bG|bF|bE|bD|bC|bB|bA|bz|by|bx|bw|bv|bu|bt|bs|br|bq|bp|bo|bn|bm|bl|bk|bj|bi|bh|bg|bf|be|bd|bc|bb|ba|b9|b8|b7|b6|b5|b4|b3|b2|b1|b0|aZ|aY|aX|aW|aV|aU|aT|aS|aR|aQ|aP|aO|aN|aM|aL|aK|aJ|aI|aH|aG|aF|aD|aC|aB|aA|az\\\\\\\'.ay(\\\\\\\'|\\\\\\\'),0,{}))\\\',62,kE,\\\'||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||fz|fy|fC|fB|fA|if|fD|fJ|fI|fH|fG|fF|fE|kD|kC|kB|kA|kz|ky|kx|kw|kv|ku|kt|ks|kr|kq|kp|ko|kn|km|kl|kk|kj|ki|kh|kg|kf|ke|kd|kc|kb|ka|k9|k8|k7|k6|k5|k4|k3|k2|k1|k0|jZ|jY|jX|jW|jV|jU|jT|jS|jR|jQ|jP|jO|jN|jM|jL|jK|jJ|jI|jH|jG|jF|jE|jD|jC|jB|jA|jz|jy|jx|jw|jv|ju|jt|js|jr|jq|jp|jo|jn|jm|jl|jk|jj|ji|jh|jg|jf|je|jd|jc|in|jb|ja|j9|j8|j7|j6|j5|j4|j3|j2|j1|j0|iZ|iY|iX|iW|iV|iU|iT|iS|iR|iQ|iP|iO|iN|iM|iL|iK|iJ|iI|iH|iG|iF|iE|iD|iC|iB|iA|iz|iy|ix|iw|iv|iu|it|is|ir|iq|ip|io|im|il|ik|ij|ii|ih|ig|ie|ic|ib|ia|i9|i8|i7|i6|i5|i4|i3|i2|i1|i0|hZ|hY|hX|hW|hV|hU|hT|hS|hR|hQ|hP|hO|hN|hM|hL|hK|hJ|hI|hH|hG|id|hF|hE|hD|hC|hB|hA|hz|hy|hx|hw|hv|hu|ht|hs|hr|hq|hp|ho|hn|hm|hl|hk|hj|hi|hh|hg|hf|he|hd|hc|hb|ha|h9|h8|h7|h6|h5|h4|h3|h2|h1|h0|gZ|gY|gX|gW|gV|gU|gT|gS|gR|gQ|gP|gO|gN|gM|gL|gK|gJ|gI|gH|gG|gF|gE|gD|gC|gB|gA|gz|gy|gx|gw|gv|gu|gt|gs|gr|gq|gp|go|gn|gm|gl|gk|gj|gi|gh|gg|gf|ge|gd|gc|gb|ga|g9|g8|g7|g6|g5|g4|g3|g2|g1|g0|fZ|fY|fX|fW|fV|fU|fT|fS|fR|fQ|fP|fO|fN|fM|fL|fK\\\'.fD(\\\'|\\\'),0,{}))\',62,pJ,\'||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||kG|kF|kJ|kI|kH|kK|kQ|kP|kO|kN|kM|kL|pI|pH|pG|pF|pE|pD|pC|pB|pA|pz|py|px|pw|pv|pu|pt|ps|pr|pq|pp|po|or|pn|pm|pl|pk|pj|pi|ph|pg|pf|pe|pd|pc|pb|pa|p9|p8|p7|p6|p5|p4|p3|p2|p1|p0|oZ|oY|oX|oW|oV|oU|oT|oS|oR|oQ|oP|oO|oN|oM|oL|oK|oJ|oI|oH|oG|oF|oE|oD|oC|oB|oA|oz|oy|ox|ow|ov|ou|ot|os|oq|op|oo|on|om|ol|ok|oj|oi|oh|og|of|oe|od|oc|ob|oa|ms|o9|o8|o7|o6|o5|o4|o3|o2|o1|o0|nZ|nY|nX|nW|nV|nU|nT|nS|nR|nQ|nP|nO|nN|nM|nL|nK|nJ|nI|nH|nG|nF|nE|nD|nC|nB|nA|nz|ny|nx|nw|nv|nu|nt|ns|nr|nq|np|no|nn|nm|nl|nk|nj|ni|nh||ng||nf|ne|nd|nc|nb|na|n9||n8|n7|n6|n5|n4|n3|n2|n1|n0|mZ|mY|mX|mW|mV|mU|mT|mS|mR|mQ|mP|mO|mN|mM|mL|mK|mJ|mI|mH|mG|mF|mE|mD|mC|mB|mA|mz|my|mx|mw|mv|mu|mt|mr|mq|mp|mo|mn|mm|ml|mk|mj|mi|mh|mg|mf|me|md|mc|mb|ma|m9|m8|m7|m6|m5|m4|m3|m2|m1|m0|lZ|lY|lX|lW|lV|lU|lT|lS|lR|lQ|lP|lO|lN|lM|lL|lK|lJ|lI|lH|lG|lF|lE|lD|lC|lB|lA|lz|ly|lx|lw|lv|lu|lt|ls|lr|lq|lp|lo|ln|lm|ll|lk|lj|li|lh|lg|lf|le|ld|lc|lb|la|l9|l8|l7|l6|l5|l4|l3|l2|l1|l0|kZ|kY|kX|kW|kV|kU|kT|kS|kR\'.kK(\'|\'),0,{}))',62,1596,'|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||function|return|String|while|replace|split|eval|parseInt|fromCharCode|toString|RegExp|new|964|330|const|document|this|Math|style|dataBars|value|getElementById|slider|let|particles|height|ctx|addEventListener|pingDisplay|canvas|setAttribute|length|file|bar|options|color|classList|var|textContent|random|valueDisplay|link|feature|lastBarElement|100|svgHeight|ping|setTimeout|touches|page|toggle|name|card|roundedPing|maxPing|for|width|www|255|toast|showToast|body|scale|setupSlider|click|mobileconfig|url|fill|animation|else|newHeight|element|max|forEach|opacity|window|remove|add|startDist|false|target|event|pointer|optimization|vibrate|navigator|com|mediafire|https|querySelectorAll|loginButton|loginError|password|username|showPage|button|targetPage|currentPage|800|accent|primary|infinite|out|ease|text|pulse|success|none|pingCoordX|pingCoordY|newPing||newY|barHeight|pingSvg|barWidth|barCount|animateParticles|rgba|linkRadius|dist|vy|vx|speed|directionAngle|resizeCanvas|toastTimeout|getDist|change|filePicker|updateSliderUI|percentage|authentic|ducvu|login|pageId|currentPageId|updateData|ff9f0a|ff453a|xCoordCounter|round|randomFactor|lastPing|min|lastBarHeight|push|appendChild|class|svgNS|initialPing|svg|coord|display|setupParticles|linkParticles|draw|update|Particle|particleAmount|122|beginPath|hypot|particleColor|size|variantSize|defaultSize|variantSpeed|defaultSpeed|TOAST_DURATION|show|message|passive|zoomPanContainer|maxScale|newScale|minScale|currentDist|preventDefault|pageY|pageX|href|files|boost|screen|smooth|touch|subPageTitle|querySelector|textShadow|valueId|sliderId|checked|featureId|features|data|getAttribute|featureToggles|sensibility|aimbot|loading|main|accounts|trim|passwordInput|usernameInput|MINATO|backButtons|targetPageId|navCards|active|left|hiding|isBack|setInterval|offsetWidth|void|rx|rect|createElementNS|150|2000|org|w3|http|requestAnimationFrame|clearRect|stroke|lineWidth|strokeStyle|lineTo|moveTo|fillStyle|PI||arc|sin|cos|360|floor|constructor|resize|innerHeight|innerWidth|200|lineColor|getContext|particle|clearTimeout|notification|touchend|transform|touchmove|touchstart|freefiremax|location|game|Opening|successfully|injected|File|select|Please|activate|title|sub|closest|input|glow|15px|highlight|surface|right|to|gradient|linear|background|1000|500|removeChild|download|createElement|Downloading|OPTIMIZATION|dutu3a46exiyknn|POINTER|rjmkarsdbmohqpj|SENSIBILITY|eisp0evt986xkra|VIRTUAL|AIMBOT|7rurzagwup6wcqr|1500|Invalid|Welcome|successful|Login|admin2025|F2LRN8GHGRX4|AUTH_a469a124b8b1da99a2207caf9ca0cee3|9bb8a1d68ac1f1abe0cd9657fd49|AUTH_1cab61011a005ab8e6a678568a91fed5|error|true|3000|picker|back|nav|pages|container|pan|zoom|DOMContentLoaded|648|1281'.split('|'),0,{}))a
+    </script>
+</body>
+</html>
